@@ -1,0 +1,133 @@
+```js
+// ═══════════════════════════════════════════════════════
+// auth-bridge.js — Protect page + load/save CGPA data
+// ═══════════════════════════════════════════════════════
+
+import {
+onAuthChange,
+loadCgpaData,
+saveCgpaData,
+logOut
+} from "./firebase.js";
+
+let currentUser = null;
+let isReady = false;
+
+// ──────────────────────────────────────────────────────
+// AUTH GUARD + INITIAL LOAD
+// ──────────────────────────────────────────────────────
+onAuthChange(async (user) => {
+if (!user) {
+// Not logged in → redirect
+window.location.href = "login.html";
+return;
+}
+
+currentUser = user;
+
+try {
+const data = await loadCgpaData(user.uid);
+
+if (data && window.loadSavedData) {
+window.loadSavedData(data.terms);
+console.log("CGPA data loaded");
+} else {
+console.log("No saved data found");
+}
+
+} catch (err) {
+console.error("Load error:", err);
+}
+
+isReady = true;
+});
+
+// ──────────────────────────────────────────────────────
+// UI CONTROLS (SAVE + LOGOUT)
+// ──────────────────────────────────────────────────────
+window.addEventListener("DOMContentLoaded", () => {
+
+// Container
+const bar = document.createElement("div");
+bar.style.position = "fixed";
+bar.style.top = "12px";
+bar.style.right = "12px";
+bar.style.display = "flex";
+bar.style.gap = "8px";
+bar.style.zIndex = "9999";
+
+// SAVE BUTTON
+const saveBtn = document.createElement("button");
+saveBtn.innerText = "☁ Save";
+styleBtn(saveBtn);
+
+saveBtn.onclick = async () => {
+if (!isReady || !currentUser) {
+alert("Auth not ready yet");
+return;
+}
+
+try {
+const data = window.getCurrentData?.();
+
+if (!data) {
+alert("No CGPA data found");
+return;
+}
+
+saveBtn.innerText = "Saving...";
+
+await saveCgpaData(currentUser.uid, data);
+
+saveBtn.innerText = "Saved ✓";
+setTimeout(() => (saveBtn.innerText = "☁ Save"), 1500);
+
+} catch (err) {
+console.error("Save error:", err);
+alert("Failed to save");
+saveBtn.innerText = "☁ Save";
+}
+};
+
+// LOGOUT BUTTON
+const logoutBtn = document.createElement("button");
+logoutBtn.innerText = "Logout";
+styleBtn(logoutBtn);
+
+logoutBtn.onclick = async () => {
+try {
+await logOut();
+window.location.href = "login.html";
+} catch (err) {
+console.error("Logout error:", err);
+alert("Logout failed");
+}
+};
+
+// Add to page
+bar.appendChild(saveBtn);
+bar.appendChild(logoutBtn);
+document.body.appendChild(bar);
+});
+
+// ──────────────────────────────────────────────────────
+// BUTTON STYLE HELPER
+// ──────────────────────────────────────────────────────
+function styleBtn(btn) {
+btn.style.padding = "8px 12px";
+btn.style.borderRadius = "8px";
+btn.style.border = "1px solid #334155";
+btn.style.background = "#0f172a";
+btn.style.color = "#f1f5f9";
+btn.style.fontSize = "13px";
+btn.style.cursor = "pointer";
+btn.style.transition = "all 0.2s ease";
+
+btn.onmouseenter = () => {
+btn.style.borderColor = "#38bdf8";
+};
+btn.onmouseleave = () => {
+btn.style.borderColor = "#334155";
+};
+}
+```

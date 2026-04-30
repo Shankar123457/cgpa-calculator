@@ -1,0 +1,1573 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CGPA Calculator</title>
+  <script type="module" src="auth-bridge.js"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      background: #0f172a;
+      color: #f1f5f9;
+      min-height: 100vh
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .term-btn {
+      transition: all .2s;
+      padding: .6rem .8rem;
+      font-size: .8rem;
+      font-weight: 500;
+      color: #94a3b8;
+      border: none;
+      background: #1e293b;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      flex: 1;
+      min-width: 60px
+    }
+
+    .term-btn:hover {
+      color: #38bdf8
+    }
+
+    .term-btn.active {
+      color: #38bdf8;
+      border-bottom: 3px solid #38bdf8
+    }
+
+    .nav-tab {
+      padding: .6rem 1.2rem;
+      font-size: .85rem;
+      font-weight: 500;
+      color: #94a3b8;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all .2s;
+      white-space: nowrap
+    }
+
+    .nav-tab:hover {
+      color: #e2e8f0
+    }
+
+    .nav-tab.active {
+      color: #38bdf8;
+      border-bottom: 2px solid #38bdf8
+    }
+
+    .dd-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .5s ease
+    }
+
+    .dd-body.open {
+      max-height: 6000px
+    }
+
+    .modal-wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem
+    }
+
+    .modal-wrap.show {
+      display: flex
+    }
+
+    /* Result boxes */
+    .rb-blue {
+      background: linear-gradient(135deg, #0c4a6e, #0369a1);
+      border: 1px solid #0ea5e9;
+      box-shadow: 0 0 14px rgba(14, 165, 233, .25)
+    }
+
+    .rb-amber {
+      background: linear-gradient(135deg, #451a03, #78350f);
+      border: 1px solid #f59e0b;
+      box-shadow: 0 0 14px rgba(245, 158, 11, .25)
+    }
+
+    .rb-green {
+      background: linear-gradient(135deg, #064e3b, #065f46);
+      border: 1px solid #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, .25)
+    }
+
+    .rb-purple {
+      background: linear-gradient(135deg, #2e1065, #4c1d95);
+      border: 1px solid #8b5cf6;
+      box-shadow: 0 0 14px rgba(139, 92, 246, .25)
+    }
+
+    .rb-final {
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      border: 2px solid #818cf8;
+      box-shadow: 0 0 22px rgba(129, 140, 248, .3)
+    }
+
+    .ca-pill {
+      background: linear-gradient(90deg, #0f4c6e, #1a6fa5);
+      border: 1px solid #38bdf8;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .72rem;
+      color: #7dd3fc;
+      box-shadow: 0 0 6px rgba(56, 189, 248, .2)
+    }
+
+    .inp {
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: .5rem;
+      padding: .4rem .6rem;
+      font-size: .8rem;
+      color: #f1f5f9;
+      outline: none;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .inp:focus {
+      border-color: #38bdf8;
+      border-width: 2px
+    }
+
+    .inp-sm {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: .4rem;
+      padding: .3rem .5rem;
+      font-size: .75rem;
+      color: #f1f5f9;
+      outline: none;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      width: 100%
+    }
+
+    .inp-sm:focus {
+      border-color: #38bdf8
+    }
+
+    .warn {
+      color: #fbbf24;
+      font-size: .72rem;
+      margin-top: .2rem
+    }
+
+    .page {
+      display: none
+    }
+
+    .page.active {
+      display: block
+    }
+
+    .grade-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: .5rem;
+      padding: .5rem 0;
+      border-bottom: 1px solid #1e293b
+    }
+
+    .perf-bar {
+      height: 12px;
+      border-radius: 6px;
+      transition: width .6s ease;
+      background: linear-gradient(90deg, #38bdf8, #818cf8)
+    }
+
+    select.inp,
+    select.inp-sm {
+      cursor: pointer;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px;
+      text-align: left
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn .3s ease
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: .7rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .sub-card {
+      border-radius: .75rem;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      transition: border-color .2s
+    }
+
+    .sub-card:hover {
+      border-color: #334155
+    }
+
+    input[type=number]::-webkit-inner-spin-button {
+      opacity: .4
+    }
+  </style>
+</head>
+
+
+<body>
+
+  <!-- ═══════════════ TOP NAV ═══════════════ -->
+  <nav style="background:#1e293b;border-bottom:1px solid #334155;position:sticky;top:0;z-index:50">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem 1rem;gap:.5rem">
+      <div style="display:flex;align-items:center;gap:.6rem;flex-shrink:0">
+        <div style="background:rgba(56,189,248,.15);padding:.4rem;border-radius:.5rem">
+          <i data-lucide="graduation-cap" style="width:18px;height:18px;color:#38bdf8;display:block"></i>
+        </div>
+        <div>
+          <div style="font-weight:600;font-size:.9rem">CGPA Calc</div>
+          <div style="font-size:.7rem;color:#64748b">CGPA: <span id="cgpaTop" class="mono"
+              style="color:#38bdf8;font-weight:700">0.00</span></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:.25rem;overflow-x:auto;flex-shrink:0">
+        <button class="nav-tab active" onclick="showPage('calc')">Calculator</button>
+        <button class="nav-tab" onclick="showPage('grade')">Grade Info</button>
+        <button class="nav-tab" onclick="showPage('perf')">Performance</button>
+        <button class="nav-tab" onclick="showPage('import')">Import</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0">
+        <div style="text-align:right">
+          <div style="font-size:.65rem;color:#64748b">Credits</div>
+          <div id="credTop" class="mono" style="color:#38bdf8;font-weight:700;font-size:.85rem">0</div>
+        </div>
+        <div
+          style="background:#1e3a5f;border:1px solid #0ea5e9;border-radius:.5rem;padding:.3rem .7rem;text-align:center">
+          <div style="font-size:.6rem;color:#94a3b8">CGPA</div>
+          <div id="cgpaBox" class="mono" style="font-size:1.4rem;font-weight:700;color:#38bdf8">0.00</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════ PAGE: CALCULATOR ═══════════════ -->
+  <div id="page-calc" class="page active">
+    <!-- Term nav -->
+    <div style="background:#1e293b;border-bottom:1px solid #334155;overflow-x:auto">
+      <div id="termNav" style="display:flex;min-width:max-content"></div>
+    </div>
+
+    <div style="padding:1rem;max-width:900px;margin:0 auto">
+      <!-- Term header -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem" class="fade-in">
+        <div style="display:flex;align-items:center;gap:.75rem">
+          <h2 id="termTitle" style="font-size:1.1rem;font-weight:600;margin:0">Term 1</h2>
+          <span style="font-size:.8rem;color:#64748b">TGPA: <span id="termTgpa" class="mono"
+              style="color:#38bdf8;font-weight:700">0.00</span></span>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center">
+          <button onclick="addSubject()"
+            style="display:flex;align-items:center;gap:.4rem;background:#0284c7;border:none;color:#fff;border-radius:.5rem;padding:.4rem .8rem;font-size:.78rem;font-weight:500;cursor:pointer;font-family:Outfit,sans-serif">
+            <i data-lucide="plus" style="width:14px;height:14px"></i> Add Subject
+          </button>
+        </div>
+      </div>
+
+      <!-- Total marks warning -->
+      <div id="totalWarn"
+        style="display:none;background:rgba(245,158,11,.1);border:1px solid #f59e0b;border-radius:.5rem;padding:.5rem .75rem;font-size:.78rem;color:#fbbf24;margin-bottom:.75rem">
+        ⚠️ One or more subjects have total marks &gt; 100. Check weightage values.
+      </div>
+
+      <div id="subjectsContainer" style="display:flex;flex-direction:column;gap:.75rem"></div>
+
+      <div id="emptyState" style="text-align:center;padding:4rem 1rem;color:#475569">
+        <i data-lucide="book-open" style="width:48px;height:48px;margin:0 auto .75rem;opacity:.4;display:block"></i>
+        <p style="font-size:1rem;margin:.25rem 0">No subjects yet</p>
+        <p style="font-size:.8rem;margin:0">Click "Add Subject" or import a file</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE: GRADE INFO ═══════════════ -->
+  <div id="page-grade" class="page">
+    <div style="padding:1.5rem;max-width:700px;margin:0 auto">
+      <h2 style="font-size:1.2rem;font-weight:600;margin:0 0 1rem">Grade Scale</h2>
+      <div style="background:#1e293b;border-radius:.75rem;overflow:hidden;border:1px solid #334155">
+        <div
+          style="background:#0f172a;padding:.6rem 1rem;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.5rem;border-bottom:1px solid #334155">
+          <span style="font-size:.75rem;color:#64748b;font-weight:600">GRADE</span>
+          <span style="font-size:.75rem;color:#64748b;font-weight:600">MARKS RANGE</span>
+          <span style="font-size:.75rem;color:#64748b;font-weight:600">GRADE POINT</span>
+          <span style="font-size:.75rem;color:#64748b;font-weight:600">REMARK</span>
+        </div>
+        <div id="gradeTable"></div>
+      </div>
+      <div style="margin-top:1.5rem;background:#1e293b;border-radius:.75rem;padding:1rem;border:1px solid #334155">
+        <h3 style="font-size:.95rem;font-weight:600;margin:0 0 .75rem;color:#38bdf8">How CGPA is Calculated</h3>
+        <p style="font-size:.82rem;color:#94a3b8;line-height:1.7;margin:0">
+          <strong style="color:#e2e8f0">TGPA</strong> (Term Grade Point Average) = Σ(Grade Points × Credits) ÷ Σ Credits
+          for that term.<br>
+          <strong style="color:#e2e8f0">CGPA</strong> (Cumulative GPA) = Σ(Grade Points × Credits) across ALL terms ÷
+          Total Credits.<br><br>
+          Each subject's total marks out of 100 determine the grade, and the grade point is then weighted by credits.
+        </p>
+      </div>
+      <div style="margin-top:1rem;background:#1e293b;border-radius:.75rem;padding:1rem;border:1px solid #334155">
+        <h3 style="font-size:.95rem;font-weight:600;margin:0 0 .75rem;color:#f59e0b">Attendance Mark Scheme</h3>
+        <div style="font-size:.82rem;color:#94a3b8;line-height:1.9">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1.5rem">
+            <span>90% and above → <strong style="color:#4ade80">5 marks</strong> (or 15 if 15-scheme)</span>
+            <span>85%–89% → <strong style="color:#86efac">4 marks</strong> (or 12)</span>
+            <span>80%–84% → <strong style="color:#fbbf24">3 marks</strong> (or 9)</span>
+            <span>75%–79% → <strong style="color:#fb923c">2 marks</strong> (or 6)</span>
+            <span>Below 75% → <strong style="color:#f87171">0 marks</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE: PERFORMANCE ═══════════════ -->
+  <div id="page-perf" class="page">
+    <div style="padding:1.5rem;max-width:700px;margin:0 auto">
+      <h2 style="font-size:1.2rem;font-weight:600;margin:0 0 1rem">Performance Overview</h2>
+      <div id="perfContent"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE: IMPORT ═══════════════ -->
+  <div id="page-import" class="page">
+    <div style="padding:1.5rem;max-width:700px;margin:0 auto">
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.25rem">
+        <div style="background:rgba(129,140,248,.15);padding:.4rem;border-radius:.5rem">
+          <i data-lucide="sparkles" style="width:18px;height:18px;color:#818cf8;display:block"></i>
+        </div>
+        <div>
+          <h2 style="font-size:1.2rem;font-weight:600;margin:0">AI-Assisted Import</h2>
+          <p style="font-size:.78rem;color:#64748b;margin:0">Use AI to convert your marks screenshot into data</p>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div style="background:#1e293b;border-radius:.75rem;padding:1rem;border:1px solid #334155;margin-bottom:1rem">
+        <h3 style="font-size:.85rem;font-weight:600;margin:0 0 .85rem;color:#e2e8f0">📋 How it works — 5 Steps</h3>
+        <div style="display:flex;flex-direction:column;gap:.6rem">
+          <div style="display:flex;align-items:flex-start;gap:.65rem">
+            <div style="background:#818cf8;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:.05rem">1</div>
+            <div style="font-size:.8rem;color:#cbd5e1;line-height:1.5">Copy the AI prompt below</div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:.65rem">
+            <div style="background:#818cf8;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:.05rem">2</div>
+            <div style="font-size:.8rem;color:#cbd5e1;line-height:1.5">Open Claude.ai or ChatGPT in a new tab</div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:.65rem">
+            <div style="background:#818cf8;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:.05rem">3</div>
+            <div style="font-size:.8rem;color:#cbd5e1;line-height:1.5">Paste the prompt, then attach your marks screenshot</div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:.65rem">
+            <div style="background:#818cf8;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:.05rem">4</div>
+            <div style="font-size:.8rem;color:#cbd5e1;line-height:1.5">The AI will reply with a JSON block — save it as <code style="color:#7dd3fc;background:#0f172a;padding:1px 5px;border-radius:3px">marks.json</code></div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:.65rem">
+            <div style="background:#818cf8;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:.05rem">5</div>
+            <div style="font-size:.8rem;color:#cbd5e1;line-height:1.5">Come back here → scroll down → upload the file</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prompt box -->
+      <div style="background:#1e293b;border-radius:.75rem;border:1px solid #334155;padding:1rem;margin-bottom:1rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem">
+          <span style="font-size:.82rem;font-weight:600;color:#818cf8">AI Prompt — Copy &amp; Paste to any AI</span>
+          <button onclick="copyAiPrompt('aiPromptTextPage', 'copyBtnTxtPage')"
+            style="display:flex;align-items:center;gap:.35rem;background:#334155;border:1px solid #475569;color:#e2e8f0;border-radius:.4rem;padding:.3rem .7rem;font-size:.75rem;cursor:pointer;font-family:Outfit,sans-serif">
+            <i data-lucide="copy" style="width:13px;height:13px"></i>
+            <span id="copyBtnTxtPage">Copy Prompt</span>
+          </button>
+        </div>
+        <div
+          style="background:#0f172a;border-radius:.5rem;padding:.85rem;font-size:.72rem;color:#94a3b8;line-height:1.75;border:1px solid #1e293b;max-height:340px;overflow-y:auto;white-space:pre-wrap;font-family:'JetBrains Mono',monospace"
+          id="aiPromptTextPage">You are a marks data extractor. I will give you a screenshot of my university marks/result
+          page. Extract all subject data and output ONLY a valid JSON file with NO extra text, no markdown, no
+          explanation.
+
+          The JSON format must be exactly:
+          {
+          "subjects": [
+          {
+          "name": "SUBJECT NAME IN FULL",
+          "code": "SUBJECT CODE (e.g. CSE211)",
+          "semester": 1,
+          "credits": 3,
+          "attendance_pct": 85,
+          "attendance_enabled": true,
+          "ca_total_weightage": 25,
+          "final_ca_mark": 20,
+          "midterm_enabled": true,
+          "midterm_obt": 13,
+          "midterm_total": 30,
+          "midterm_weightage": 20,
+          "endterm_enabled": true,
+          "endterm_obt": 38,
+          "endterm_total": 50,
+          "endterm_weightage": 50,
+          "reappear": false,
+          "reappear_midterm_obt": null,
+          "reappear_endterm_obt": null
+          }
+          ]
+          }
+
+          Rules:
+          - semester: extract the semester/term number (1 to 8)
+          - credits: guess from subject type (lab=1, elective=2, core=3 or 4) if not shown
+          - attendance_pct: if shown as percentage use it; if not available set to null
+          - attendance_enabled: set false if subject has no attendance column
+          - ca_enabled: set false if subject has no continuous assessment (CA) column
+          - ca_total_weightage: the denominator from Weightage column for Continuous Assessment
+          - final_ca_mark: the numerator from Marks column for Continuous Assessment (if "Awaited/100" set to null; if
+          "22/100" → final_ca_mark = 22 * ca_total_weightage / 100)
+          - midterm_enabled: false if subject has no midterm (like lab/practical subjects)
+          - REAPPEAR RULE: If a student appeared for reappear/re-exam for a subject, include both attempts. Set
+          reappear=true and fill reappear_midterm_obt and/or reappear_endterm_obt with the reappear marks. IMPORTANT:
+          Use whichever attempt gave HIGHER marks in the final calculation — set midterm_obt and endterm_obt to the
+          BETTER of the two attempts (original vs reappear). Also store the reappear values separately so the user can
+          see both.
+          - For "Awaited" values set to null
+          - Output ONLY raw JSON, nothing else. No ```json fences.</div>
+      </div>
+
+      <!-- Upload JSON -->
+      <div style="background:#1e293b;border-radius:.75rem;border:1px solid #334155;padding:1.5rem;margin-bottom:1rem;text-align:center">
+        <h3 style="font-size:.85rem;font-weight:600;margin:0 0 1rem;color:#e2e8f0">📁 Upload JSON File</h3>
+        
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="updateFileName('importFile', 'fileNameDisplay')">
+        
+        <label for="importFile" id="dropZone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #334155;border-radius:.75rem;padding:2rem;cursor:pointer;transition:all .2s;background:#0f172a" onmouseover="this.style.borderColor='#38bdf8';this.style.background='#1e293b'" onmouseout="this.style.borderColor='#334155';this.style.background='#0f172a'">
+          <i data-lucide="upload-cloud" style="width:32px;height:32px;color:#38bdf8;margin-bottom:.75rem"></i>
+          <span style="font-size:.85rem;color:#94a3b8" id="fileNameDisplay">Click to select or drag & drop marks.json</span>
+          <span style="font-size:.7rem;color:#475569;margin-top:.4rem">Only .json files are supported</span>
+        </label>
+
+        <div style="margin-top:1.25rem;display:flex;justify-content:center">
+          <button onclick="doImport('importFile')" id="importSubmitBtn" style="background:#0284c7;border:none;color:#fff;padding:.6rem 2rem;border-radius:.5rem;font-size:.85rem;font-weight:600;cursor:pointer;font-family:Outfit,sans-serif;opacity:.5;pointer-events:none;transition:opacity .2s">
+            Import to Term <span id="importTermLabel">1</span>
+          </button>
+        </div>
+        <div id="importStatus" style="margin-top:.75rem;font-size:.75rem;color:#64748b"></div>
+      </div>
+
+      <!-- JSON format reference -->
+      <div style="background:#1e293b;border-radius:.75rem;padding:1rem;border:1px solid #334155">
+        <h3 style="font-size:.82rem;font-weight:600;margin:0 0 .5rem;color:#f59e0b">💡 Manual JSON format (for advanced
+          users)</h3>
+        <pre
+          style="margin:0;color:#7dd3fc;font-size:.68rem;overflow-x:auto;line-height:1.6;background:#0f172a;padding:.65rem;border-radius:.4rem">{"subjects":[
+  {
+    "name":"Math","code":"MA101","credits":4,
+    "attendance_pct":88, "attendance_enabled":true,
+    "final_ca_mark":22, "ca_total_weightage":25,
+    "midterm_obt":18,"midterm_total":30,"midterm_weightage":20,
+    "endterm_obt":38,"endterm_total":50,"endterm_weightage":50
+  }
+]}</pre>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="importModal" class="modal-wrap">
+    <div
+      style="background:#1e293b;border-radius:.75rem;border:1px solid #334155;width:100%;max-width:420px;padding:1.25rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <h3 style="font-size:1rem;font-weight:600;margin:0">Import JSON File</h3>
+        <button onclick="hideImportModal()" style="background:none;border:none;color:#94a3b8;cursor:pointer"><i
+            data-lucide="x" style="width:18px;height:18px"></i></button>
+      </div>
+      <div style="margin-bottom:.75rem">
+        <label style="display:block;font-size:.78rem;color:#94a3b8;margin-bottom:.4rem">Select .json file</label>
+        <input type="file" id="importFileModal" accept=".json" style="width:100%;font-size:.78rem;color:#94a3b8">
+      </div>
+      <div
+        style="background:#0f172a;border-radius:.5rem;padding:.75rem;font-size:.72rem;color:#64748b;margin-bottom:.75rem">
+        <div style="color:#94a3b8;font-weight:600;margin-bottom:.4rem">JSON Format:</div>
+        <pre style="margin:0;color:#7dd3fc;font-size:.68rem;overflow-x:auto">{"subjects":[
+  {
+    "name":"Math","code":"MA101","credits":4,
+    "attendance_pct":88,
+    "final_ca_mark":22,
+    "ca_total_weightage":25,
+    "midterm_obt":18,"midterm_total":30,
+    "midterm_weightage":20,
+    "endterm_obt":38,"endterm_total":50,
+    "endterm_weightage":50
+  }
+]}</pre>
+        <div style="margin-top:.5rem;color:#f59e0b;font-size:.68rem">💡 Use <code>final_ca_mark</code> for past sems
+          (skips CA breakdown). Or use <code>ca_marks</code> array for detailed CA.</div>
+      </div>
+      <button onclick="doImport('importFileModal')"
+        style="width:100%;background:#0284c7;border:none;color:#fff;padding:.5rem;border-radius:.5rem;font-size:.82rem;font-weight:500;cursor:pointer;font-family:Outfit,sans-serif">Import</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ AI IMPORT PROMPT MODAL ═══════════════ -->
+  <div id="aiPromptModal" class="modal-wrap">
+    <div
+      style="background:#1e293b;border-radius:.75rem;border:1px solid #334155;width:100%;max-width:600px;padding:1.25rem;max-height:90vh;overflow-y:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <i data-lucide="sparkles" style="width:16px;height:16px;color:#818cf8"></i>
+          <h3 style="font-size:1rem;font-weight:600;margin:0">AI Import — Copy this prompt</h3>
+        </div>
+        <button onclick="hideAiPromptModal()" style="background:none;border:none;color:#94a3b8;cursor:pointer"><i
+            data-lucide="x" style="width:18px;height:18px"></i></button>
+      </div>
+      <p style="font-size:.78rem;color:#94a3b8;margin:0 0 .75rem">Copy the prompt below → paste it to any AI (Claude,
+        ChatGPT) → attach your marks screenshot → the AI returns a JSON file → import it here.</p>
+      <div style="position:relative">
+        <div
+          style="background:#0f172a;border-radius:.5rem;padding:.9rem;font-size:.73rem;color:#94a3b8;line-height:1.7;border:1px solid #334155;max-height:360px;overflow-y:auto"
+          id="aiPromptTextModal">
+          You are a marks data extractor. I will give you a screenshot of my university marks/result page. Extract all
+          subject data and output ONLY a valid JSON file with NO extra text, no markdown, no explanation.
+
+          The JSON format must be exactly:
+          {
+          "subjects": [
+          {
+          "name": "SUBJECT NAME IN FULL",
+          "code": "SUBJECT CODE (e.g. CSE211)",
+          "semester": 1,
+          "credits": 3,
+          "attendance_pct": 85,
+          "ca_total_weightage": 25,
+          "final_ca_mark": 20,
+          "midterm_enabled": true,
+          "midterm_obt": 13,
+          "midterm_total": 30,
+          "midterm_weightage": 20,
+          "endterm_enabled": true,
+          "endterm_obt": 38,
+          "endterm_total": 50,
+          "endterm_weightage": 50
+          }
+          ]
+          }
+
+          Rules:
+          - semester: extract the semester/term number (1 to 8)
+          - credits: guess from subject type (lab=1, elective=2, core=3 or 4) if not shown
+          - attendance_pct: if shown as percentage use it; if only marks given set to null
+          - ca_total_weightage: the denominator from Weightage column for Continuous Assessment
+          - final_ca_mark: the numerator from Marks column for Continuous Assessment (e.g. if "Awaited/100" set to null;
+          if "22/100" → final_ca_mark = 22 * ca_total_weightage / 100)
+          - midterm_enabled: false if subject has no midterm (like lab/practical subjects)
+          - For "Awaited" values set to null
+          - Output ONLY raw JSON, nothing else. No ```json fences.
+        </div>
+        <button onclick="copyAiPrompt('aiPromptTextModal', 'copyBtnTxtModal')"
+          style="position:absolute;top:.5rem;right:.5rem;background:#334155;border:none;color:#94a3b8;border-radius:.3rem;padding:.25rem .5rem;font-size:.7rem;cursor:pointer;font-family:Outfit,sans-serif">
+          <span id="copyBtnTxtModal">Copy</span>
+        </button>
+      </div>
+      <div
+        style="margin-top:.75rem;padding:.6rem;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.3);border-radius:.4rem;font-size:.73rem;color:#a5b4fc">
+        <strong>Steps:</strong> 1) Copy prompt above → 2) Open Claude.ai or ChatGPT → 3) Paste prompt + attach your
+        marks screenshot → 4) Save the response as <code>marks.json</code> → 5) Use "Import" button here.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ════════════════════════════════════════════════════════
+    //  STATE
+    // ════════════════════════════════════════════════════════
+    let currentTerm = 0;
+    let openIdx = -1;
+    const terms = Array.from({ length: 8 }, () => ({ subjects: [] }));
+
+    // ════════════════════════════════════════════════════════
+    //  GRADE TABLES & INFO
+    // ════════════════════════════════════════════════════════
+    const GRADE_SCALE = [
+      { min: 90, grade: 'O', gp: 10, remark: 'Outstanding', color: '#4ade80' },
+      { min: 80, grade: 'A+', gp: 9, remark: 'Excellent', color: '#86efac' },
+      { min: 70, grade: 'A', gp: 8, remark: 'Very Good', color: '#38bdf8' },
+      { min: 60, grade: 'B+', gp: 7, remark: 'Good', color: '#818cf8' },
+      { min: 50, grade: 'B', gp: 6, remark: 'Above Avg', color: '#fbbf24' },
+      { min: 40, grade: 'C', gp: 5, remark: 'Average', color: '#fb923c' },
+      { min: 0, grade: 'F', gp: 0, remark: 'Fail', color: '#f87171' },
+    ];
+
+    function getGradeInfo(marks) {
+      for (const g of GRADE_SCALE) if (marks >= g.min) return g;
+      return GRADE_SCALE[GRADE_SCALE.length - 1];
+    }
+
+    function buildGradeTable() {
+      const rows = GRADE_SCALE.map((g, i) => {
+        const next = GRADE_SCALE[i - 1];
+        const range = g.grade === 'F' ? '< 40' : `${g.min}${next ? ` – ${next.min - 1}` : '+'}`;
+        return `<div class="grade-row" style="padding:.5rem 1rem;align-items:center">
+      <span class="chip" style="background:${g.color}22;color:${g.color};border:1px solid ${g.color}55">${g.grade}</span>
+      <span class="mono" style="font-size:.82rem;color:#cbd5e1">${range}</span>
+      <span class="mono" style="font-size:.9rem;font-weight:600;color:${g.color}">${g.gp}</span>
+      <span style="font-size:.8rem;color:#94a3b8">${g.remark}</span>
+    </div>`;
+      }).join('');
+      document.getElementById('gradeTable').innerHTML = rows;
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  ATTENDANCE CALCULATION
+    // ════════════════════════════════════════════════════════
+    function attPctToMark(pct, maxMark) {
+      // For 5-mark scheme
+      if (maxMark == 5) {
+        if (pct >= 90) return 5;
+        if (pct >= 85) return 4;
+        if (pct >= 80) return 3;
+        if (pct >= 75) return 2;
+        return 0;
+      }
+      // For 15-mark scheme
+      if (pct >= 90) return 15;
+      if (pct >= 85) return 12;
+      if (pct >= 80) return 9;
+      if (pct >= 75) return 6;
+      return 0;
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  SUBJECT FACTORY
+    // ════════════════════════════════════════════════════════
+    function newSubject() {
+      return {
+        name: '', code: '', credits: 3,
+        attEnabled: true,
+        attMaxMark: 5,
+        attPct: 85,
+        caEnabled: true,
+        caWeightage: 25,
+        caCount: 2,
+        caPercentages: [50, 50],
+        caMarks: [{ obtMark: 0, totalMark: 30 }, { obtMark: 0, totalMark: 30 }],
+        finalCaMarkDirect: null,  // used for past-sem direct entry
+        useFinalCaDirect: false,
+        midtermEnabled: true,
+        midtermObt: 0, midtermTotal: 30, midtermWeightage: 20,
+        endtermEnabled: true,
+        endtermObt: 0, endtermTotal: 50, endtermWeightage: 50,
+      };
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  CALCULATIONS
+    // ════════════════════════════════════════════════════════
+    function calcAttMark(sub) {
+      if (sub.attEnabled === false) return 0;
+      return attPctToMark(sub.attPct || 0, sub.attMaxMark || 5);
+    }
+
+    function calcSingleCA(obtMark, totalMark, caWeightageMarks) {
+      if (!totalMark || !caWeightageMarks) return 0;
+      return (obtMark / totalMark) * caWeightageMarks;
+    }
+
+    function calcTotalCA(sub) {
+      if (sub.useFinalCaDirect && sub.finalCaMarkDirect !== null) {
+        return sub.finalCaMarkDirect;
+      }
+      let total = 0;
+      const n = Math.min(sub.caCount, sub.caMarks.length);
+      for (let i = 0; i < n; i++) {
+        const pct = (sub.caPercentages[i] || 0) / 100;
+        const wt = pct * sub.caWeightage;
+        total += calcSingleCA(sub.caMarks[i].obtMark, sub.caMarks[i].totalMark, wt);
+      }
+      return total;
+    }
+
+    function calcExam(obt, total, wt) {
+      if (!total || !wt) return 0;
+      return (obt / total) * wt;
+    }
+
+    function calcSubjectTotal(sub) {
+      const att = calcAttMark(sub);
+      const ca = sub.caEnabled !== false ? calcTotalCA(sub) : 0;
+      const mid = sub.midtermEnabled ? calcExam(sub.midtermObt || 0, sub.midtermTotal || 30, sub.midtermWeightage || 20) : 0;
+      const end = sub.endtermEnabled ? calcExam(sub.endtermObt || 0, sub.endtermTotal || 50, sub.endtermWeightage || 50) : 0;
+      return att + ca + mid + end;
+    }
+
+    function calcSubjectMaxMarks(sub) {
+      const att = (sub.attEnabled !== false) ? (sub.attMaxMark || 5) : 0;
+      const ca = (sub.caEnabled !== false) ? (sub.caWeightage || 25) : 0;
+      const mid = sub.midtermEnabled ? (sub.midtermWeightage || 20) : 0;
+      const end = sub.endtermEnabled ? (sub.endtermWeightage || 50) : 0;
+      return att + ca + mid + end;
+    }
+
+    function calcTermTgpa(ti) {
+      const subs = terms[ti].subjects;
+      if (!subs.length) return 0;
+      let pts = 0, creds = 0;
+      subs.forEach(s => {
+        pts += getGradeInfo(calcSubjectTotal(s)).gp * s.credits;
+        creds += s.credits;
+      });
+      return creds ? pts / creds : 0;
+    }
+
+    function calcCgpa() {
+      let pts = 0, creds = 0;
+      terms.forEach(t => t.subjects.forEach(s => {
+        pts += getGradeInfo(calcSubjectTotal(s)).gp * s.credits;
+        creds += s.credits;
+      }));
+      return creds ? pts / creds : 0;
+    }
+
+    function hasMaxMarksWarning() {
+      for (const t of terms)
+        for (const s of t.subjects)
+          if (calcSubjectMaxMarks(s) > 100) return true;
+      return false;
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  CA PERCENTAGE AUTO-ADJUST
+    // ════════════════════════════════════════════════════════
+    function onCaCountChange(si, n) {
+      const sub = terms[currentTerm].subjects[si];
+      sub.caCount = n;
+      while (sub.caMarks.length < n) sub.caMarks.push({ obtMark: 0, totalMark: 30 });
+      const base = Math.floor(100 / n);
+      sub.caPercentages = Array(n).fill(base);
+      sub.caPercentages[n - 1] += 100 - base * n;
+      render(); updateDisplays();
+    }
+
+    function onCaPctChange(si, ci, v) {
+      const sub = terms[currentTerm].subjects[si];
+      sub.caPercentages[ci] = v;
+      const others = sub.caCount - 1;
+      if (others > 0) {
+        const rem = 100 - v;
+        const share = Math.floor(rem / others);
+        for (let i = 0; i < sub.caCount; i++) if (i !== ci) sub.caPercentages[i] = share;
+        const tot = sub.caPercentages.reduce((a, b) => a + b, 0);
+        const leftover = 100 - tot;
+        if (leftover !== 0) for (let i = sub.caCount - 1; i >= 0; i--) if (i !== ci) { sub.caPercentages[i] += leftover; break; }
+      }
+      render(); updateDisplays();
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  FIELD UPDATERS
+    // ════════════════════════════════════════════════════════
+    function uf(si, field, val) {
+      const sub = terms[currentTerm].subjects[si];
+      sub[field] = val;
+
+      // Validation for midterm/endterm
+      if (field === 'midtermObt' && sub.midtermObt > sub.midtermTotal) {
+        console.warn('Midterm obtained > total');
+      }
+      if (field === 'endtermObt' && sub.endtermObt > sub.endtermTotal) {
+        console.warn('Endterm obtained > total');
+      }
+
+      render(); updateDisplays();
+    }
+    function ucm(si, ci, field, val) {
+      const sub = terms[currentTerm].subjects[si];
+      sub.caMarks[ci][field] = +val;
+
+      // Validation for CA marks
+      if (field === 'obtMark' && sub.caMarks[ci].obtMark > sub.caMarks[ci].totalMark) {
+        console.warn('CA obtained > total');
+      }
+
+      render(); updateDisplays();
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  RENDER
+    // ════════════════════════════════════════════════════════
+    function render() {
+      const subs = terms[currentTerm].subjects;
+      document.getElementById('termTitle').textContent = `Term ${currentTerm + 1}`;
+      document.getElementById('termTgpa').textContent = calcTermTgpa(currentTerm).toFixed(2);
+
+      const warn = document.getElementById('totalWarn');
+      warn.style.display = hasMaxMarksWarning() ? 'block' : 'none';
+
+      const container = document.getElementById('subjectsContainer');
+      const empty = document.getElementById('emptyState');
+
+      if (!subs.length) { container.innerHTML = ''; empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+      container.innerHTML = subs.map((sub, i) => buildCard(sub, i)).join('');
+      lucide.createIcons();
+    }
+
+    function buildCard(sub, i) {
+      const att = calcAttMark(sub);
+      const ca = calcTotalCA(sub);
+      const mid = sub.midtermEnabled ? calcExam(sub.midtermObt || 0, sub.midtermTotal || 30, sub.midtermWeightage || 20) : 0;
+      const end = sub.endtermEnabled ? calcExam(sub.endtermObt || 0, sub.endtermTotal || 50, sub.endtermWeightage || 50) : 0;
+      const total = att + ca + mid + end;
+      const maxMark = calcSubjectMaxMarks(sub);
+      const gi = getGradeInfo(total);
+      const warnMark = maxMark > 100 ? `<span style="color:#fbbf24;font-size:.68rem">⚠️ ${maxMark}</span>` : '';
+      const isOpen = openIdx === i;
+      const hasErr = hasError(sub);
+      const errDot = hasErr ? `<div style="width:8px;height:8px;background:#ef4444;border-radius:50%;flex-shrink:0;box-shadow:0 0 6px #ef4444"></div>` : '';
+
+      return `<div class="sub-card fade-in" style="background:#1e293b">
+    <!-- Card header -->
+    <div onclick="toggleCard(${i})" style="display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;cursor:pointer;gap:.5rem">
+      <div style="display:flex;align-items:center;gap:.5rem;min-width:0;flex:1">
+        <i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}" style="width:14px;height:14px;color:#64748b;flex-shrink:0"></i>
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:.3rem">
+            ${errDot}
+            <div style="font-weight:500;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub.name || '—'}</div>
+          </div>
+          <div class="mono" style="font-size:.68rem;color:#64748b">${sub.code || '—'} &nbsp;·&nbsp; ${sub.credits}cr</div>
+        </div>
+      </div>
+      <!-- Quick stats — pill boxes -->
+      <div style="display:flex;align-items:center;gap:.35rem;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+        <!-- Att + CA box -->
+        <div style="background:linear-gradient(135deg,#0c4a6e,#0369a1);border:1px solid #0ea5e9;border-radius:.45rem;padding:.22rem .55rem;text-align:center;min-width:60px">
+          <div style="font-size:.55rem;color:#7dd3fc;margin-bottom:.05rem">Att+CA</div>
+          <div class="mono" style="font-size:.82rem;font-weight:700;color:#38bdf8;line-height:1">${sub.caEnabled !== false ? (att + ca).toFixed(1) : att.toFixed(1)}<span style="font-size:.6rem;color:#7dd3fc99;font-weight:400"> /${(sub.attEnabled !== false ? sub.attMaxMark : 0) + (sub.caEnabled !== false ? sub.caWeightage : 0)}</span></div>
+        </div>
+        <!-- Mid + End combined box -->
+        <div style="background:linear-gradient(135deg,#1a3a2e,#2d1a5c);border:1px solid #6366f1;border-radius:.45rem;padding:.22rem .55rem;text-align:center;min-width:72px">
+          <div style="font-size:.55rem;color:#a5b4fc;margin-bottom:.05rem">Mid+End</div>
+          <div class="mono" style="font-size:.82rem;font-weight:700;color:#818cf8;line-height:1">${(mid + end).toFixed(1)}<span style="font-size:.6rem;color:#a5b4fc99;font-weight:400"> /${(sub.midtermEnabled ? sub.midtermWeightage : 0) + (sub.endtermEnabled ? sub.endtermWeightage : 0)}</span></div>
+        </div>
+        <!-- Total -->
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:.45rem;padding:.22rem .5rem;text-align:center;min-width:48px">
+          <div style="font-size:.55rem;color:#64748b">Total</div>
+          <div class="mono" style="font-size:.82rem;font-weight:700;color:${gi.color};line-height:1">${total.toFixed(1)}</div>
+          ${warnMark}
+        </div>
+        <!-- Grade -->
+        <div style="background:${gi.color}22;border:1px solid ${gi.color}55;border-radius:.45rem;padding:.22rem .5rem;text-align:center;min-width:40px">
+          <div class="mono" style="font-size:.95rem;font-weight:700;color:${gi.color}">${gi.grade}</div>
+          <div style="font-size:.55rem;color:${gi.color}99">GP:${gi.gp}</div>
+        </div>
+        <button onclick="event.stopPropagation();removeSubject(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;padding:.2rem">
+          <i data-lucide="trash-2" style="width:14px;height:14px"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Expandable body -->
+    <div class="dd-body ${isOpen ? 'open' : ''}">
+      <div style="padding:.75rem .9rem 1rem;border-top:1px solid #334155;display:flex;flex-direction:column;gap:.75rem">
+
+        <!-- Basic info -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem">
+          <div>
+            <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Subject Name</label>
+            <input class="inp" type="text" value="${sub.name}" onchange="uf(${i},'name',this.value)">
+          </div>
+          <div>
+            <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Course Code</label>
+            <input class="inp" type="text" value="${sub.code}" onchange="uf(${i},'code',this.value)">
+          </div>
+          <div>
+            <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Credits</label>
+            <input class="inp" type="number" min="1" max="10" value="${sub.credits}" onchange="uf(${i},'credits',+this.value)">
+          </div>
+        </div>
+
+        <!-- Attendance -->
+        <div style="background:#0f172a;border-radius:.6rem;padding:.75rem;border:1px solid #334155">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${sub.attEnabled !== false ? '.5rem' : '0'}">
+            <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.72rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+              <input type="checkbox" ${sub.attEnabled !== false ? 'checked' : ''} onchange="uf(${i},'attEnabled',this.checked)" style="accent-color:#38bdf8">
+              Attendance
+            </label>
+            ${sub.attEnabled !== false ? `<div class="rb-blue" style="border-radius:.4rem;padding:.2rem .6rem;text-align:center">
+              <div style="font-size:.6rem;color:#7dd3fc">Att Mark</div>
+              <div class="mono" style="font-size:.95rem;font-weight:700;color:#38bdf8">${att} / ${sub.attMaxMark}</div>
+            </div>` : '<div style="font-size:.72rem;color:#475569">Disabled — not counted in total</div>'}
+          </div>
+          ${sub.attEnabled !== false ? `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-items:end">
+            <div>
+              <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Attendance %</label>
+              <input class="inp" type="number" min="0" max="100" value="${sub.attPct || 0}" onchange="uf(${i},'attPct',+this.value)" placeholder="e.g. 88">
+            </div>
+            <div>
+              <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Max Att Marks</label>
+              <select class="inp" onchange="uf(${i},'attMaxMark',+this.value)">
+                <option value="5" ${sub.attMaxMark == 5 ? 'selected' : ''}>5 marks</option>
+                <option value="15" ${sub.attMaxMark == 15 ? 'selected' : ''}>15 marks</option>
+              </select>
+            </div>
+          </div>
+          <div style="font-size:.7rem;color:#64748b;margin-top:.35rem">
+            ${sub.attPct >= 90 ? '✅ 90%+ → Full marks' : sub.attPct >= 85 ? '✅ 85%+ → ' + attPctToMark(sub.attPct, sub.attMaxMark) + ' marks' : sub.attPct >= 80 ? '⚡ 80%+ → ' + attPctToMark(sub.attPct, sub.attMaxMark) + ' marks' : sub.attPct >= 75 ? '⚠️ 75%+ → ' + attPctToMark(sub.attPct, sub.attMaxMark) + ' marks' : '❌ Below 75% → 0 marks'}
+          </div>` : ''}
+        </div>
+
+        <!-- CA Section -->
+        ${buildCASection(i, sub)}
+
+        <!-- Midterm -->
+        ${buildExamSection(i, sub, 'midterm')}
+
+        <!-- Endterm -->
+        ${buildExamSection(i, sub, 'endterm')}
+
+        <!-- Summary -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">
+          ${sub.attEnabled !== false ? summaryBox('Att', 'rb-blue', '#38bdf8', att, sub.attMaxMark) : summaryBox('Att', '', '#475569', '—', '—')}
+          ${summaryBox('CA', 'rb-amber', '#f59e0b', ca.toFixed(2), sub.caWeightage)}
+          ${summaryBox('Mid', 'rb-green', '#10b981', mid.toFixed(2), sub.midtermEnabled ? sub.midtermWeightage : '—')}
+          ${summaryBox('End', 'rb-purple', '#8b5cf6', end.toFixed(2), sub.endtermEnabled ? sub.endtermWeightage : '—')}
+        </div>
+        <div class="rb-final" style="border-radius:.6rem;padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:.72rem;color:#a5b4fc;margin-bottom:.2rem">Grand Total</div>
+            <div style="font-size:.68rem;color:#64748b;font-family:'JetBrains Mono',monospace">${sub.attEnabled !== false ? att : '—'}+${ca.toFixed(1)}+${mid.toFixed(1)}+${end.toFixed(1)}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="mono" style="font-size:2rem;font-weight:700;color:#fff;line-height:1">${total.toFixed(2)}</div>
+            <div style="font-size:.7rem;color:#94a3b8">/ ${maxMark} &nbsp;·&nbsp; <span style="color:${gi.color};font-weight:600">${gi.grade} (${gi.gp})</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>`;
+    }
+
+    function summaryBox(label, cls, color, val, max) {
+      return `<div class="${cls}" style="border-radius:.5rem;padding:.4rem;text-align:center">
+    <div style="font-size:.62rem;color:${color};opacity:.7;margin-bottom:.15rem">${label}</div>
+    <div class="mono" style="font-size:1rem;font-weight:700;color:${color}">${val}</div>
+    <div style="font-size:.6rem;color:${color};opacity:.5">/ ${max}</div>
+  </div>`;
+    }
+
+    function buildCASection(i, sub) {
+      const ca = calcTotalCA(sub);
+      const pctSum = sub.caPercentages.slice(0, sub.caCount).reduce((a, b) => a + b, 0);
+      const pctOk = pctSum === 100;
+      const enabled = sub.caEnabled !== false;
+
+      let caRows = '';
+      if (enabled && !sub.useFinalCaDirect) {
+        for (let c = 0; c < sub.caCount; c++) {
+          const pct = sub.caPercentages[c] || 0;
+          const wt = (pct / 100) * sub.caWeightage;
+          const obt = sub.caMarks[c].obtMark || 0;
+          const tot = sub.caMarks[c].totalMark || 30;
+          const res = calcSingleCA(obt, tot, wt);
+          const score = tot ? ((obt / tot) * 100).toFixed(1) : '0.0';
+          caRows += `
+        <div style="background:#1e293b;border-radius:.5rem;padding:.6rem;border:1px solid #334155">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+            <span style="font-size:.72rem;font-weight:600;color:#7dd3fc;text-transform:uppercase">CA ${c + 1}</span>
+            <span class="ca-pill">${res.toFixed(2)} / ${wt.toFixed(1)}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.35rem">
+            <div>
+              <label style="font-size:.65rem;color:#64748b;display:block;margin-bottom:.15rem">Obtained</label>
+              <input class="inp-sm ${obt > tot ? 'border-red-500 text-red-500' : ''}" type="number" min="0" value="${obt}" onchange="ucm(${i},${c},'obtMark',this.value)">
+            </div>
+            <div>
+              <label style="font-size:.65rem;color:#64748b;display:block;margin-bottom:.15rem">Total</label>
+              <input class="inp-sm" type="number" min="1" value="${tot}" onchange="ucm(${i},${c},'totalMark',this.value)">
+            </div>
+            <div>
+              <label style="font-size:.65rem;color:#64748b;display:block;margin-bottom:.15rem">Weightage %</label>
+              <input class="inp-sm" type="number" min="0" max="100" value="${pct}" onchange="onCaPctChange(${i},${c},+this.value)">
+            </div>
+          </div>
+          <div style="font-size:.65rem;color:#64748b;margin-top:.3rem;font-family:'JetBrains Mono',monospace">
+            Score: <span style="color:${obt > tot ? '#f87171' : '#7dd3fc'}">${score}%</span> &nbsp;·&nbsp;
+            Wt in marks: <span style="color:#fbbf24">${wt.toFixed(1)}</span> &nbsp;·&nbsp;
+            Result: <span style="color:${obt > tot ? '#f87171' : '#4ade80'};font-weight:600">${res.toFixed(2)}</span>
+            ${obt > tot ? '<br><span style="color:#f87171">⚠️ Marks exceed total!</span>' : ''}
+          </div>
+        </div>`;
+        }
+      }
+
+      return `<div style="background:#0f172a;border-radius:.6rem;padding:.75rem;border:1px solid #334155">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${enabled ? '.6rem' : '0'}">
+      <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.72rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+        <input type="checkbox" ${enabled ? 'checked' : ''} onchange="uf(${i},'caEnabled',this.checked)" style="accent-color:#38bdf8">
+        Continuous Assessment
+      </label>
+      <div class="rb-amber" style="border-radius:.4rem;padding:.2rem .6rem;text-align:center">
+        <div style="font-size:.6rem;color:#fbbf24">CA Total</div>
+        <div class="mono" style="font-size:.9rem;font-weight:700;color:#f59e0b">${enabled ? ca.toFixed(2) : '—'} / ${enabled ? sub.caWeightage : '—'}</div>
+      </div>
+    </div>
+
+    ${enabled ? `
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-bottom:.6rem;align-items:end">
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Total CA Weightage (marks)</label>
+          <input class="inp" type="number" min="0" value="${sub.caWeightage}" onchange="uf(${i},'caWeightage',+this.value)">
+        </div>
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Number of CAs</label>
+          <select class="inp" ${sub.useFinalCaDirect ? 'disabled' : ''} onchange="onCaCountChange(${i},+this.value)">
+            ${[1, 2, 3, 4].map(n => `<option value="${n}" ${n == sub.caCount ? 'selected' : ''}>${n} CA${n > 1 ? 's' : ''}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Mode</label>
+          <select class="inp" onchange="uf(${i},'useFinalCaDirect',this.value==='true')">
+            <option value="false" ${!sub.useFinalCaDirect ? 'selected' : ''}>Detailed CAs</option>
+            <option value="true" ${sub.useFinalCaDirect ? 'selected' : ''}>Direct Mark Entry</option>
+          </select>
+        </div>
+      </div>
+
+      ${sub.useFinalCaDirect ? `
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Final CA Mark (out of ${sub.caWeightage})</label>
+          <input class="inp" type="number" min="0" max="${sub.caWeightage}" value="${sub.finalCaMarkDirect ?? ''}" placeholder="e.g. 22" onchange="uf(${i},'finalCaMarkDirect',this.value===''?null:+this.value)">
+          <div style="font-size:.68rem;color:#64748b;margin-top:.2rem">Used for past semesters where detailed CA breakdown is unavailable.</div>
+        </div>
+      ` : `
+        <div style="font-size:.68rem;color:${pctOk ? '#4ade80' : '#f87171'};margin-bottom:.4rem;font-family:'JetBrains Mono',monospace">
+          Split total: ${pctSum}% ${pctOk ? '✓' : '⚠ must equal 100%'}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.35rem">${caRows}</div>
+      `}
+    ` : '<div style="font-size:.72rem;color:#475569;margin-top:.2rem">Disabled — not applicable for this subject</div>'}
+  </div>`;
+    }
+
+    function buildExamSection(i, sub, type) {
+      const isMid = type === 'midterm';
+      const label = isMid ? 'Midterm (Objective)' : 'Endterm (Theory)';
+      const enabled = isMid ? sub.midtermEnabled : sub.endtermEnabled;
+      const obt = isMid ? (sub.midtermObt || 0) : (sub.endtermObt || 0);
+      const tot = isMid ? (sub.midtermTotal || 30) : (sub.endtermTotal || 50);
+      const wt = isMid ? (sub.midtermWeightage || 20) : (sub.endtermWeightage || 50);
+      const result = enabled ? calcExam(obt, tot, wt) : 0;
+      const score = tot ? ((obt / tot) * 100).toFixed(1) : '0.0';
+      const cls = isMid ? 'rb-green' : 'rb-purple';
+      const color = isMid ? '#10b981' : '#8b5cf6';
+      const enableField = isMid ? 'midtermEnabled' : 'endtermEnabled';
+      const obtField = isMid ? 'midtermObt' : 'endtermObt';
+      const totField = isMid ? 'midtermTotal' : 'endtermTotal';
+      const wtField = isMid ? 'midtermWeightage' : 'endtermWeightage';
+
+      return `<div style="background:#0f172a;border-radius:.6rem;padding:.75rem;border:1px solid #334155">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${enabled ? '.6rem' : '0'}">
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.72rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+          <input type="checkbox" ${enabled ? 'checked' : ''} onchange="uf(${i},'${enableField}',this.checked)" style="accent-color:#38bdf8">
+          ${label}
+        </label>
+      </div>
+      <div class="${cls}" style="border-radius:.4rem;padding:.2rem .6rem;text-align:center">
+        <div style="font-size:.6rem;color:${color}99">${isMid ? 'Mid' : 'End'}</div>
+        <div class="mono" style="font-size:.9rem;font-weight:700;color:${color}">${enabled ? result.toFixed(2) : '—'} / ${enabled ? wt : '—'}</div>
+      </div>
+    </div>
+    ${enabled ? `
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem">
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Obtained</label>
+          <input class="inp ${obt > tot ? 'border-red-500 text-red-500' : ''}" type="number" min="0" value="${obt}" onchange="uf(${i},'${obtField}',+this.value)">
+        </div>
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Total Marks</label>
+          <input class="inp" type="number" min="1" value="${tot}" onchange="uf(${i},'${totField}',+this.value)">
+        </div>
+        <div>
+          <label style="font-size:.7rem;color:#64748b;display:block;margin-bottom:.2rem">Weightage</label>
+          <input class="inp" type="number" min="0" value="${wt}" onchange="uf(${i},'${wtField}',+this.value)">
+        </div>
+      </div>
+      <div style="font-size:.68rem;color:#64748b;margin-top:.3rem;font-family:'JetBrains Mono',monospace">
+        (${obt}/${tot}) × ${wt} = <span style="color:${obt > tot ? '#f87171' : color};font-weight:600">${result.toFixed(2)}</span>
+        &nbsp;·&nbsp; Score: <span style="color:${obt > tot ? '#f87171' : '#7dd3fc'}">${score}%</span>
+        ${obt > tot ? '<br><span style="color:#f87171">⚠️ Marks exceed total!</span>' : ''}
+      </div>
+    ` : '<div style="font-size:.72rem;color:#475569;margin-top:.2rem">Disabled — not applicable for this subject</div>'}
+  </div>`;
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  PERFORMANCE PAGE
+    // ════════════════════════════════════════════════════════
+    let perfSelectedTerms = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
+    let perfSelectedSubs = {}; // key: "termIdx-subIdx" -> bool
+
+    function buildPerfPage() {
+      // Init perfSelectedSubs if not set
+      terms.forEach((t, ti) => t.subjects.forEach((s, si) => {
+        const k = `${ti}-${si}`;
+        if (!(k in perfSelectedSubs)) perfSelectedSubs[k] = true;
+      }));
+
+      // Compute using selected subjects only
+      const gradeCounts = {};
+      const gradeSubjects = {};
+      GRADE_SCALE.forEach(g => { gradeCounts[g.grade] = 0; gradeSubjects[g.grade] = []; });
+
+      let totalSubs = 0, customPts = 0, customCreds = 0;
+      terms.forEach((t, ti) => t.subjects.forEach((s, si) => {
+        if (!perfSelectedTerms.has(ti)) return;
+        if (!perfSelectedSubs[`${ti}-${si}`]) return;
+        const total = calcSubjectTotal(s);
+        const gi = getGradeInfo(total);
+        gradeCounts[gi.grade]++;
+        gradeSubjects[gi.grade].push({ name: s.name || '—', term: ti + 1, total, color: gi.color });
+        customPts += gi.gp * s.credits;
+        customCreds += s.credits;
+        totalSubs++;
+      }));
+
+      const customCgpa = customCreds ? customPts / customCreds : 0;
+
+      // Build term selector chips
+      let termChips = '';
+      for (let ti = 0; ti < 8; ti++) {
+        const hasData = terms[ti].subjects.some(s => s.name);
+        const active = perfSelectedTerms.has(ti);
+        termChips += `<button onclick="togglePerfTerm(${ti})" style="padding:.3rem .65rem;border-radius:999px;font-size:.73rem;font-family:'JetBrains Mono',monospace;font-weight:600;cursor:pointer;border:1px solid ${active ? '#38bdf8' : '#334155'};background:${active ? 'rgba(56,189,248,.15)' : '#1e293b'};color:${active ? '#38bdf8' : '#64748b'};transition:all .15s">
+      T${ti + 1}${hasData ? '' : ''}
+    </button>`;
+      }
+
+      // Build subject selector (for selected terms)
+      let subRows = '';
+      terms.forEach((t, ti) => {
+        if (!perfSelectedTerms.has(ti)) return;
+        t.subjects.forEach((s, si) => {
+          if (!s.name && !s.code) return;
+          const k = `${ti}-${si}`;
+          const sel = perfSelectedSubs[k] !== false;
+          const total = calcSubjectTotal(s);
+          const gi = getGradeInfo(total);
+          subRows += `<div style="display:flex;align-items:center;gap:.5rem;padding:.3rem .4rem;border-radius:.4rem;background:${sel ? 'rgba(56,189,248,.06)' : 'transparent'};border:1px solid ${sel ? '#1e3a5f' : 'transparent'}">
+        <input type="checkbox" ${sel ? 'checked' : ''} onchange="togglePerfSub('${k}',this.checked)" style="accent-color:#38bdf8;flex-shrink:0">
+        <span style="font-size:.72rem;color:#94a3b8;font-family:'JetBrains Mono',monospace;min-width:24px">T${ti + 1}</span>
+        <span style="font-size:.78rem;color:${sel ? '#e2e8f0' : '#475569'};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.name || s.code || '—'}</span>
+        <span class="mono" style="font-size:.72rem;color:${gi.color}">${total.toFixed(1)}</span>
+        <span style="font-size:.68rem;color:${gi.color};background:${gi.color}22;border:1px solid ${gi.color}44;border-radius:.25rem;padding:0 .3rem">${gi.grade}</span>
+      </div>`;
+        });
+      });
+      if (!subRows) subRows = `<div style="color:#475569;font-size:.78rem;padding:.5rem">No named subjects in selected terms</div>`;
+
+      const fullCgpa = calcCgpa();
+      let tc = 0; terms.forEach(t => t.subjects.forEach(s => tc += s.credits));
+
+      let html = `
+    <!-- Selection controls -->
+    <div style="background:#1e293b;border-radius:.75rem;padding:.85rem;border:1px solid #334155;margin-bottom:1rem">
+      <div style="font-size:.75rem;color:#94a3b8;font-weight:600;margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.05em">Select Terms</div>
+      <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.75rem">${termChips}</div>
+      <button onclick="toggleAllPerfTerms(true)" style="font-size:.7rem;background:none;border:none;color:#38bdf8;cursor:pointer;padding:0;margin-right:.5rem">All</button>
+      <button onclick="toggleAllPerfTerms(false)" style="font-size:.7rem;background:none;border:none;color:#94a3b8;cursor:pointer;padding:0">None</button>
+    </div>
+
+    <div style="background:#1e293b;border-radius:.75rem;padding:.85rem;border:1px solid #334155;margin-bottom:1rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+        <div style="font-size:.75rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Select Subjects</div>
+        <div style="display:flex;gap:.5rem">
+          <button onclick="toggleAllPerfSubs(true)" style="font-size:.7rem;background:none;border:none;color:#38bdf8;cursor:pointer;padding:0">All</button>
+          <button onclick="toggleAllPerfSubs(false)" style="font-size:.7rem;background:none;border:none;color:#94a3b8;cursor:pointer;padding:0">None</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.2rem;max-height:220px;overflow-y:auto">${subRows}</div>
+    </div>
+
+    <!-- CGPA cards -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem">
+      <div class="rb-final" style="border-radius:.6rem;padding:.75rem;text-align:center">
+        <div style="font-size:.68rem;color:#a5b4fc;margin-bottom:.1rem">Selected CGPA</div>
+        <div class="mono" style="font-size:2rem;font-weight:700;color:#818cf8">${customCgpa.toFixed(2)}</div>
+        <div style="font-size:.65rem;color:#64748b">${totalSubs} subjects · ${customCreds} credits</div>
+      </div>
+      <div class="rb-blue" style="border-radius:.6rem;padding:.75rem;text-align:center">
+        <div style="font-size:.68rem;color:#7dd3fc;margin-bottom:.1rem">Overall CGPA</div>
+        <div class="mono" style="font-size:2rem;font-weight:700;color:#38bdf8">${fullCgpa.toFixed(2)}</div>
+        <div style="font-size:.65rem;color:#64748b">${tc} total credits</div>
+      </div>
+    </div>
+
+    <h3 style="font-size:.9rem;font-weight:600;margin:0 0 .75rem;color:#e2e8f0">Grade Distribution (selected)</h3>
+    <div style="background:#1e293b;border-radius:.75rem;padding:1rem;border:1px solid #334155;margin-bottom:1.5rem">
+  `;
+
+      GRADE_SCALE.forEach(g => {
+        const cnt = gradeCounts[g.grade];
+        const pct = totalSubs ? (cnt / totalSubs) * 100 : 0;
+        html += `
+      <div style="display:grid;grid-template-columns:40px 1fr 60px;gap:.5rem;align-items:center;margin-bottom:.6rem">
+        <span class="chip" style="background:${g.color}22;color:${g.color};border:1px solid ${g.color}55;justify-content:center">${g.grade}</span>
+        <div>
+          <div class="perf-bar" style="width:${pct}%"></div>
+        </div>
+        <div style="font-size:.75rem;color:#94a3b8;text-align:right;font-family:'JetBrains Mono',monospace">${cnt} sub${cnt !== 1 ? 's' : ''}</div>
+      </div>
+    `;
+        if (cnt > 0) {
+          html += `<div style="margin:-.3rem 0 .5rem 48px;display:flex;flex-wrap:wrap;gap:.3rem">`;
+          gradeSubjects[g.grade].forEach(s => {
+            html += `<span style="font-size:.65rem;background:#0f172a;border:1px solid #334155;border-radius:.3rem;padding:.15rem .45rem;color:#64748b">T${s.term}: ${s.name} <span style="color:${s.color}">(${s.total.toFixed(1)})</span></span>`;
+          });
+          html += `</div>`;
+        }
+      });
+
+      html += `</div>
+    <h3 style="font-size:.9rem;font-weight:600;margin:0 0 .75rem;color:#e2e8f0">Term-wise TGPA</h3>
+    <div style="background:#1e293b;border-radius:.75rem;padding:1rem;border:1px solid #334155">
+  `;
+
+      terms.forEach((t, ti) => {
+        if (!t.subjects.length) return;
+        const tgpa = calcTermTgpa(ti);
+        const pct = (tgpa / 10) * 100;
+        const color = tgpa >= 8 ? '#4ade80' : tgpa >= 6 ? '#38bdf8' : tgpa >= 5 ? '#fbbf24' : '#f87171';
+        const isSelected = perfSelectedTerms.has(ti);
+        html += `<div style="display:grid;grid-template-columns:60px 1fr 60px;gap:.5rem;align-items:center;margin-bottom:.5rem;opacity:${isSelected ? 1 : .35}">
+      <span style="font-size:.75rem;color:#94a3b8">Term ${ti + 1}</span>
+      <div style="background:#0f172a;border-radius:6px;height:10px;overflow:hidden"><div style="height:100%;border-radius:6px;background:${color};width:${pct}%;transition:width .6s ease"></div></div>
+      <span class="mono" style="font-size:.8rem;font-weight:600;color:${color};text-align:right">${tgpa.toFixed(2)}</span>
+    </div>`;
+      });
+
+      html += '</div>';
+      document.getElementById('perfContent').innerHTML = html;
+    }
+
+    function togglePerfTerm(ti) {
+      if (perfSelectedTerms.has(ti)) perfSelectedTerms.delete(ti);
+      else perfSelectedTerms.add(ti);
+      buildPerfPage();
+    }
+
+    function toggleAllPerfTerms(val) {
+      for (let i = 0; i < 8; i++) val ? perfSelectedTerms.add(i) : perfSelectedTerms.delete(i);
+      buildPerfPage();
+    }
+
+    function togglePerfSub(k, val) {
+      perfSelectedSubs[k] = val;
+      buildPerfPage();
+    }
+
+    function toggleAllPerfSubs(val) {
+      terms.forEach((t, ti) => {
+        if (!perfSelectedTerms.has(ti)) return;
+        t.subjects.forEach((s, si) => { perfSelectedSubs[`${ti}-${si}`] = val; });
+      });
+      buildPerfPage();
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  TERM NAV & SWITCHs
+    // ════════════════════════════════════════════════════════
+    function renderTermNav() {
+      const nav = document.getElementById('termNav');
+      nav.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const btn = document.createElement('button');
+        const termHasErr = terms[i].subjects.some(s => s.name && hasError(s));
+        const errDot = termHasErr ? `<div style="position:absolute;top:-2px;right:-4px;width:6px;height:6px;background:#ef4444;border-radius:50%;box-shadow:0 0 4px #ef4444"></div>` : '';
+        
+        btn.className = `term-btn ${i === currentTerm ? 'active' : ''}`;
+        btn.style.position = 'relative';
+        btn.innerHTML = `<div style="position:relative;display:inline-block">T${i + 1}${errDot}</div><div class="mono" style="font-size:.65rem;margin-top:.15rem">${calcTermTgpa(i).toFixed(2)}</div>`;
+        btn.onclick = () => switchTerm(i);
+        nav.appendChild(btn);
+      }
+    }
+
+    function switchTerm(idx) {
+      currentTerm = idx; openIdx = -1;
+      renderTermNav(); render(); updateDisplays();
+    }
+
+    function toggleCard(idx) {
+      openIdx = openIdx === idx ? -1 : idx;
+      render();
+    }
+
+    function addSubject() {
+      terms[currentTerm].subjects.push(newSubject());
+      openIdx = terms[currentTerm].subjects.length - 1;
+      render(); updateDisplays();
+    }
+
+    function removeSubject(idx) {
+      terms[currentTerm].subjects.splice(idx, 1);
+      if (openIdx === idx) openIdx = -1;
+      else if (openIdx > idx) openIdx--;
+      render(); updateDisplays();
+    }
+
+    function updateDisplays() {
+      const cgpa = calcCgpa();
+      document.getElementById('cgpaBox').textContent = cgpa.toFixed(2);
+      document.getElementById('cgpaTop').textContent = cgpa.toFixed(2);
+      let tc = 0; terms.forEach(t => t.subjects.forEach(s => tc += s.credits));
+      document.getElementById('credTop').textContent = tc;
+      renderTermNav();
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  PAGE SWITCHING
+    // ════════════════════════════════════════════════════════
+    function showPage(p) {
+      document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById('page-' + p).classList.add('active');
+      event.target.classList.add('active');
+      if (p === 'perf') buildPerfPage();
+      if (p === 'grade') buildGradeTable();
+      if (p === 'import') {
+        const lbl = document.getElementById('importTermLabel');
+        if (lbl) lbl.textContent = currentTerm + 1;
+        lucide.createIcons();
+      }
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  IMPORT
+    // ════════════════════════════════════════════════════════
+    function showImportModal() { document.getElementById('importModal').classList.add('show'); }
+    function hideImportModal() { document.getElementById('importModal').classList.remove('show'); }
+    function showImportPrompt() { document.getElementById('aiPromptModal').classList.add('show'); lucide.createIcons(); }
+    function hideAiPromptModal() { document.getElementById('aiPromptModal').classList.remove('show'); }
+
+    function copyAiPrompt(textId, btnId) {
+      const textEl = document.getElementById(textId || 'aiPromptText');
+      if (!textEl) return;
+      const text = textEl.textContent;
+      navigator.clipboard.writeText(text.trim()).then(() => {
+        const btn = document.getElementById(btnId || 'copyBtnTxt');
+        if (btn) {
+          const original = btn.textContent;
+          btn.textContent = '✓ Copied!';
+          setTimeout(() => btn.textContent = original, 2000);
+        }
+      });
+    }
+
+    function updateFileName(inputId, displayId) {
+      const input = document.getElementById(inputId);
+      const display = document.getElementById(displayId);
+      const btn = document.getElementById('importSubmitBtn');
+      if (input.files.length > 0) {
+        display.textContent = `Selected: ${input.files[0].name}`;
+        display.style.color = '#38bdf8';
+        if (btn) {
+          btn.style.opacity = '1';
+          btn.style.pointerEvents = 'auto';
+        }
+      } else {
+        display.textContent = 'Click to select or drag & drop marks.json';
+        display.style.color = '#94a3b8';
+        if (btn) {
+          btn.style.opacity = '.5';
+          btn.style.pointerEvents = 'none';
+        }
+      }
+    }
+
+    function hasError(sub) {
+      if (!sub) return false;
+      // If it's a completely empty placeholder, don't show error
+      if (!sub.name && !sub.code) return false;
+      
+      const total = calcSubjectTotal(sub);
+      const max = calcSubjectMaxMarks(sub);
+      
+      if (max > 100 || max <= 0) return true;
+      if (sub.attPct > 100 || sub.attPct < 0) return true;
+      if (sub.midtermEnabled && (sub.midtermObt > sub.midtermTotal || sub.midtermObt < 0)) return true;
+      if (sub.endtermEnabled && (sub.endtermObt > sub.endtermTotal || sub.endtermObt < 0)) return true;
+      for (const ca of sub.caMarks) if (ca.obtMark > ca.totalMark || ca.obtMark < 0) return true;
+      
+      // Check for missing basic data if name is present
+      if (sub.name && (!sub.credits || sub.credits <= 0)) return true;
+      
+      return false;
+    }
+
+    function doImport(inputId) {
+      const input = document.getElementById(inputId || 'importFile');
+      if (!input) return;
+      if (input.files.length === 0) {
+        input.click();
+        return;
+      }
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!data.subjects || !Array.isArray(data.subjects)) { alert('Invalid format — missing "subjects" array.'); return; }
+          
+          // Determine which terms are in the import and clear them
+          const termsToClear = new Set();
+          data.subjects.forEach(s => {
+            const tIdx = (s.semester || s.term || (currentTerm + 1)) - 1;
+            if (tIdx >= 0 && tIdx < 8) termsToClear.add(tIdx);
+          });
+          termsToClear.forEach(tIdx => terms[tIdx].subjects = []);
+
+          data.subjects.forEach(s => {
+            const targetTIdx = (s.semester || s.term || (currentTerm + 1)) - 1;
+            if (targetTIdx < 0 || targetTIdx >= 8) return;
+
+            const sub = newSubject();
+            sub.name = s.name || '';
+            sub.code = s.code || '';
+            sub.credits = s.credits || 3;
+            sub.attMaxMark = 5;
+            sub.attEnabled = s.attendance_enabled !== false;
+            sub.attPct = s.attendance_pct != null ? s.attendance_pct : 85;
+            sub.caEnabled = s.ca_enabled !== false;
+            sub.caWeightage = s.ca_total_weightage || 25;
+            sub.midtermEnabled = s.midterm_enabled !== false;
+            sub.midtermObt = s.midterm_obt || 0;
+            sub.midtermTotal = s.midterm_total || 30;
+            sub.midtermWeightage = s.midterm_weightage || 20;
+            sub.endtermEnabled = s.endterm_enabled !== false;
+            sub.endtermObt = s.endterm_obt || 0;
+            sub.endtermTotal = s.endterm_total || 50;
+            sub.endtermWeightage = s.endterm_weightage || 50;
+            
+            // Reappear logic
+            if (s.reappear) {
+              if (s.reappear_midterm_obt != null && s.reappear_midterm_obt > sub.midtermObt)
+                sub.midtermObt = s.reappear_midterm_obt;
+              if (s.reappear_endterm_obt != null && s.reappear_endterm_obt > sub.endtermObt)
+                sub.endtermObt = s.reappear_endterm_obt;
+            }
+
+            if (s.final_ca_mark != null) {
+              sub.useFinalCaDirect = true;
+              sub.finalCaMarkDirect = s.final_ca_mark;
+            } else if (s.ca_marks && Array.isArray(s.ca_marks)) {
+              sub.useFinalCaDirect = false;
+              sub.caCount = s.ca_marks.length;
+              sub.caMarks = s.ca_marks.map(c => ({ obtMark: c.obt || 0, totalMark: c.total || 30 }));
+              const base = Math.floor(100 / sub.caCount);
+              sub.caPercentages = Array(sub.caCount).fill(base);
+              sub.caPercentages[sub.caCount - 1] += 100 - base * sub.caCount;
+            }
+
+            terms[targetTIdx].subjects.push(sub);
+          });
+
+          // Fill remaining slots to 8 for all modified terms
+          termsToClear.forEach(tIdx => {
+            while (terms[tIdx].subjects.length < 8) terms[tIdx].subjects.push(newSubject());
+          });
+
+          const status = document.getElementById('importStatus');
+          if (status) status.innerHTML = `<span style="color:#4ade80">✅ Imported ${data.subjects.length} subject(s) across ${termsToClear.size} term(s)</span>`;
+          render(); updateDisplays();
+        } catch (e) {
+          const status = document.getElementById('importStatus');
+          if (status) status.innerHTML = `<span style="color:#f87171">❌ Error: ${e.message}</span>`;
+          else alert('Could not parse file: ' + e.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+
+    // ════════════════════════════════════════════════════════
+    //  INIT
+    // ════════════════════════════════════════════════════════
+    // Pre-populate 8 subjects per term
+    terms.forEach(t => {
+      for (let i = 0; i < 8; i++) t.subjects.push(newSubject());
+    });
+    buildGradeTable();
+    renderTermNav();
+    render();
+    lucide.createIcons();
+    window.getCurrentData = () => terms;
+
+    window.loadSavedData = (savedTerms) => {
+      if (!savedTerms) return;
+
+      for (let i = 0; i < terms.length; i++) {
+        terms[i] = savedTerms[i] || { subjects: [] };
+      }
+
+      currentTerm = 0;
+      openIdx = -1;
+
+      render();
+      updateDisplays();
+    };
+  </script>
+</body>
+
+</html>
